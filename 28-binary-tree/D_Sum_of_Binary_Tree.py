@@ -36,17 +36,18 @@ def buildTree(nodes):
 # ================= STUDENT FUNCTION =================
 ## better solution
 
-def tree_sum(node: TreeNode, ans):
-    if node is None:
-        return
-    ans[0] += node.val
-    tree_sum(node.left, ans)
-    tree_sum(node.right, ans)
-
 def solve(node):
-    ans = [0]
-    tree_sum(node, ans)
-    return ans[0]
+    ans = 0
+    def tree_sum(curr: TreeNode):
+        nonlocal ans    ##tells Python to modify the ans from the parent fn
+        
+        if curr is None:
+            return
+        ans += curr.val
+        tree_sum(curr.left)
+        tree_sum(curr.right)
+    tree_sum(node)
+    return ans
     
 # ====================================================
 
