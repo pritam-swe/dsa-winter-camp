@@ -34,19 +34,19 @@ def buildTree(nodes):
 
 
 # ================= STUDENT FUNCTION =================
-## ugly solution
+## better solution
 
 def tree_sum(node: TreeNode, ans):
     if node is None:
-        return ans
-    ans += node.val
-    ans = tree_sum(node.left, ans)
-    ans = tree_sum(node.right, ans)
-    return ans
+        return
+    ans[0] += node.val
+    tree_sum(node.left, ans)
+    tree_sum(node.right, ans)
 
 def solve(node):
-    ans = 0
-    return tree_sum(node, ans)
+    ans = [0]
+    tree_sum(node, ans)
+    return ans[0]
     
 # ====================================================
 
