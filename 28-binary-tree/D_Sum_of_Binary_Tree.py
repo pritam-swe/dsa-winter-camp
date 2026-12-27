@@ -34,20 +34,13 @@ def buildTree(nodes):
 
 
 # ================= STUDENT FUNCTION =================
-## better solution
+## best solution
 
-def solve(node):
-    ans = 0
-    def tree_sum(curr: TreeNode):
-        nonlocal ans    ##tells Python to modify the ans from the parent fn
-        
-        if curr is None:
-            return
-        ans += curr.val
-        tree_sum(curr.left)
-        tree_sum(curr.right)
-    tree_sum(node)
-    return ans
+def tree_sum(node):
+    if node is None: return 0
+    return tree_sum(node.left) + node.val + tree_sum(node.right)
+
+    
     
 # ====================================================
 
@@ -57,4 +50,4 @@ n = int(data[ptr]); ptr += 1
 nodes = [data[ptr + i] for i in range(n)]
 
 root = buildTree(nodes)
-print(solve(root))
+print(tree_sum(root))
