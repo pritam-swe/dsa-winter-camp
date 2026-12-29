@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BFS Level-Order Traversal Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       1. DESIGN SYSTEM & CSS VARIABLES (LIGHT / DARK)
+       ========================================================================= */
+    :root {
+      --bg-canvas: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --bg-code: #F8FAFC;
+      --border-color: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+      --dot-color: #CBD5E1;
+
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+
+      /* Semantic Accents */
+      --indigo: #4F46E5;
+      --indigo-hover: #4338CA;
+      --indigo-soft: #EEF2FF;
+      --indigo-border: #C7D2FE;
+      --indigo-glow: rgba(79, 70, 229, 0.22);
+
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --amber-border: #FDE68A;
+      --amber-text: #92400E;
+
+      --emerald: #059669;
+      --emerald-soft: #D1FAE5;
+      --emerald-border: #A7F3D0;
+      --emerald-text: #065F46;
+
+      --rose: #E11D48;
+      --rose-soft: #FFE4E6;
+      --rose-border: #FECDD3;
+      --rose-text: #9F1239;
+
+      /* Syntax Highlighting (Light) */
+      --syn-kw: #7C3AED;
+      --syn-fn: #2563EB;
+      --syn-builtin: #0284C7;
+      --syn-comment: #94A3B8;
+      --syn-num: #D97706;
+      --syn-plain: #1E293B;
+
+      /* Tree Unvisited */
+      --node-idle-fill: #FFFFFF;
+      --node-idle-stroke: #CBD5E1;
+      --node-idle-text: #334155;
+      --edge-idle: #CBD5E1;
+      --level-band: #E2E8F0;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #09090B;
+      --bg-card: #111114;
+      --bg-subtle: #18181B;
+      --bg-code: #0D0D10;
+      --border-color: #27272A;
+      --border-strong: #3F3F46;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.28);
+      --dot-color: #27272A;
+
+      --text-primary: #F8FAFC;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+
+      --indigo: #6366F1;
+      --indigo-hover: #818CF8;
+      --indigo-soft: rgba(99, 102, 241, 0.14);
+      --indigo-border: rgba(99, 102, 241, 0.38);
+      --indigo-glow: rgba(99, 102, 241, 0.32);
+
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.36);
+      --amber-text: #FCD34D;
+
+      --emerald: #10B981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.36);
+      --emerald-text: #6EE7B7;
+
+      --rose: #F43F5E;
+      --rose-soft: rgba(244, 63, 94, 0.15);
+      --rose-border: rgba(244, 63, 94, 0.4);
+      --rose-text: #FDA4AF;
+
+      /* Syntax Highlighting (Dark) */
+      --syn-kw: #C084FC;
+      --syn-fn: #60A5FA;
+      --syn-builtin: #38BDF8;
+      --syn-comment: #64748B;
+      --syn-num: #FBBF24;
+      --syn-plain: #E2E8F0;
+
+      --node-idle-fill: #18181B;
+      --node-idle-stroke: #3F3F46;
+      --node-idle-text: #E4E4E7;
+      --edge-idle: #3F3F46;
+      --level-band: #27272A;
+    }
+
+    /* =========================================================================
+       2. RESET & BASE TYPOGRAPHY
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 200ms ease, color 200ms ease;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    h1, h2, h3 {
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+
+    button, select {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       3. LAYOUT SHELL & HEADER
+       ========================================================================= */
+    .app-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 20px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .header-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      margin: 0 -20px;
+      padding: 14px 20px;
+    }
+
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--indigo);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px var(--indigo-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .badge-py {
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1px solid var(--indigo-border);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .preset-select {
+      appearance: none;
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 7px 32px 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .preset-select:hover, .preset-select:focus {
+      outline: none;
+      border-color: var(--indigo);
+    }
+
+    /* Segmented Mode Switch */
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 160ms ease;
+    }
+
+    .seg-btn.active-safe {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg-btn.active-buggy {
+      background: var(--rose-soft);
+      color: var(--rose);
+      box-shadow: 0 1px 2px rgba(225, 29, 72, 0.12);
+    }
+
+    .dot-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .theme-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      transition: all 160ms ease;
+    }
+
+    .theme-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    /* =========================================================================
+       4. ELEVATED CARDS & PLAYBACK BAR
+       ========================================================================= */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      transition: background-color 200ms ease, border-color 200ms ease;
+    }
+
+    .playback-bar {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .playback-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 8px 13px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      transition: all 140ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #FFFFFF;
+      min-width: 104px;
+      box-shadow: 0 2px 8px var(--indigo-glow);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--indigo-hover);
+      border-color: var(--indigo-hover);
+    }
+
+    .speed-pills {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 2px;
+      margin-left: 4px;
+    }
+
+    .speed-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 7px;
+      transition: all 140ms ease;
+    }
+
+    .speed-btn.active {
+      background: var(--bg-card);
+      color: var(--indigo);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 190px;
+      flex: 0 1 260px;
+    }
+
+    .step-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--indigo);
+      border-radius: 999px;
+      transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+    }
+
+    .progress-fill.is-error {
+      background: var(--rose);
+    }
+
+    .narration-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      font-size: 0.875rem;
+      color: var(--text-primary);
+      transition: all 180ms ease;
+    }
+
+    .narration-banner.is-error {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+      color: var(--rose-text);
+    }
+
+    .narration-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--indigo);
+      flex-shrink: 0;
+    }
+
+    .narration-banner.is-error .narration-dot {
+      background: var(--rose);
+    }
+
+    /* =========================================================================
+       5. MAIN 2-COLUMN ASYMMETRIC STUDIO WORKSPACE (60% / 40%)
+       ========================================================================= */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    /* Tree SVG Canvas */
+    .tree-canvas-wrap {
+      margin: 0 16px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+      background-size: 18px 18px;
+      overflow: hidden;
+    }
+
+    #tree-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .node-group {
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .node-circle {
+      transition: fill 220ms ease, stroke 220ms ease, stroke-width 220ms ease, filter 220ms ease;
+    }
+
+    .edge-line {
+      transition: stroke 220ms ease, stroke-width 220ms ease;
+    }
+
+    /* FIFO Queue Conveyor */
+    .queue-section {
+      padding: 0 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .rail-labels {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+
+    .rail-front { color: var(--indigo); }
+    .rail-back { color: var(--amber); }
+
+    .queue-rail {
+      min-height: 96px;
+      border-radius: 12px;
+      border: 1.5px dashed var(--border-strong);
+      background: var(--bg-subtle);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+    }
+
+    @keyframes chipIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .q-node-card {
+      animation: chipIn 200ms cubic-bezier(0.16, 1, 0.3, 1);
+      flex-shrink: 0;
+      min-width: 86px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--amber-border);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      position: relative;
+    }
+
+    .q-node-card.is-front {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+      box-shadow: 0 0 0 3px var(--indigo-glow);
+    }
+
+    .q-node-card.is-none {
+      border-style: dashed;
+      border-color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    .q-node-val {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .q-node-card.is-none .q-node-val {
+      color: var(--rose);
+    }
+
+    .q-node-ptrs {
+      font-size: 0.66rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .q-node-tag {
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--indigo);
+    }
+
+    .q-empty {
+      margin: 0 auto;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Printed Output Strip */
+    .output-wrap {
+      border-top: 1px solid var(--border-color);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .output-strip {
+      min-height: 46px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .out-badge {
+      animation: chipIn 180ms ease;
+      padding: 4px 11px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      border: 1px solid var(--emerald-border);
+    }
+
+    /* =========================================================================
+       6. RIGHT COLUMN: PYTHON CODE TRACE & LIVE MEMORY INSPECTOR
+       ========================================================================= */
+    .code-body {
+      background: var(--bg-code);
+      border-top: 1px solid var(--border-color);
+      border-radius: 0 0 16px 16px;
+      padding: 10px 0;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      line-height: 1.7;
+    }
+
+    .code-row {
+      display: flex;
+      align-items: baseline;
+      padding: 1px 16px 1px 12px;
+      border-left: 3px solid transparent;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+
+    .code-row.active {
+      background: var(--indigo-soft);
+      border-left-color: var(--indigo);
+    }
+
+    .code-row.error {
+      background: var(--rose-soft);
+      border-left-color: var(--rose);
+    }
+
+    .line-num {
+      width: 24px;
+      text-align: right;
+      margin-right: 14px;
+      color: var(--text-muted);
+      user-select: none;
+      flex-shrink: 0;
+      font-size: 0.74rem;
+    }
+
+    .code-text {
+      white-space: pre;
+      color: var(--syn-plain);
+    }
+
+    .syn-kw { color: var(--syn-kw); font-weight: 600; }
+    .syn-fn { color: var(--syn-fn); font-weight: 600; }
+    .syn-builtin { color: var(--syn-builtin); }
+    .syn-comment { color: var(--syn-comment); font-style: italic; }
+
+    /* Error Callout Card */
+    .error-callout {
+      margin: 12px 16px 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--rose-soft);
+      border: 1px solid var(--rose-border);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .error-callout.visible {
+      display: flex;
+    }
+
+    .error-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--rose);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .error-trace {
+      font-size: 0.76rem;
+      color: var(--rose-text);
+      background: color-mix(in srgb, var(--bg-card) 75%, transparent);
+      border: 1px solid var(--rose-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    /* Variable Inspector 2x2 Grid */
+    .inspector-grid {
+      padding: 0 16px 16px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .metric-value {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .metric-sub {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       7. BOTTOM SECTION: CORE CONCEPTS & DEEP DIVE (2x2 BENTO GRID)
+       ========================================================================= */
+    .concepts-section {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .section-heading h2 {
+      font-size: 1.15rem;
+      color: var(--text-primary);
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .bento-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bento-card {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bento-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bento-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .bento-card h3 {
+      font-size: 0.96rem;
+      color: var(--text-primary);
+    }
+
+    .bento-card p, .bento-card li {
+      font-size: 0.855rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .bento-card ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .inline-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .pill-compare {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .cmp-pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kbd-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    kbd {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. TOP HEADER BAR -->
+    <header class="header-wrap">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="5" r="3"></circle>
+              <circle cx="6" cy="17" r="3"></circle>
+              <circle cx="18" cy="17" r="3"></circle>
+              <line x1="10.2" y1="7.4" x2="7.5" y2="14.3"></line>
+              <line x1="13.8" y1="7.4" x2="16.5" y2="14.3"></line>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title">Level-Order Traversal (BFS)</h1>
+            <span class="badge-py mono">Python · collections.deque</span>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <select id="preset-select" class="preset-select" aria-label="Select Binary Tree Preset">
+            <option value="slide">Slide Tree (7, 2, 9, 4, 1, 6)</option>
+            <option value="complete">Complete Tree (1–7)</option>
+            <option value="skewed">Left-Skewed Tree (10–40)</option>
+          </select>
+
+          <div class="segmented" role="group" aria-label="Execution Mode">
+            <button id="mode-safe" type="button" class="seg-btn active-safe">
+              <span class="dot-indicator" style="background: var(--emerald);"></span>
+              Safe Mode
+            </button>
+            <button id="mode-buggy" type="button" class="seg-btn">
+              <span class="dot-indicator" style="background: var(--rose);"></span>
+              Buggy Mode (Push None)
+            </button>
+          </div>
+
+          <button id="theme-toggle" type="button" class="theme-btn" aria-label="Toggle Light/Dark Theme" title="Toggle Light/Dark Theme">
+            <!-- Icon injected by JS -->
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. UNIFIED PLAYBACK & NARRATION BAR -->
+    <section class="card playback-bar" aria-label="Playback Controls">
+      <div class="playback-top">
+        <div class="controls-group">
+          <button id="btn-reset" type="button" class="btn" title="Reset (R)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset
+          </button>
+          <button id="btn-prev" type="button" class="btn" title="Step Back (←)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            Back
+          </button>
+          <button id="btn-play" type="button" class="btn btn-primary" title="Play / Pause (Space)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span>Play</span>
+          </button>
+          <button id="btn-next" type="button" class="btn" title="Step Forward (→)">
+            Step
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
+          <div class="speed-pills" role="group" aria-label="Playback Speed">
+            <button type="button" class="speed-btn mono" data-speed="0.5">0.5x</button>
+            <button type="button" class="speed-btn mono active" data-speed="1">1x</button>
+            <button type="button" class="speed-btn mono" data-speed="1.5">1.5x</button>
+            <button type="button" class="speed-btn mono" data-speed="2">2x</button>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <span id="step-counter" class="step-label mono tabular">Step 1 / 1</span>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="narration-banner" class="narration-banner">
+        <span class="narration-dot"></span>
+        <span id="narration-text">Initialized deque with root TreeNode.</span>
+      </div>
+    </section>
+
+    <!-- 3. MAIN 2-COLUMN ASYMMETRIC WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT COLUMN (60%): Visual Stage -->
+      <div class="col-stack">
+        <!-- Interactive Binary Tree Card -->
+        <section class="card">
+          <div class="card-header">
+            <span class="card-title">Binary Tree Stage</span>
+            <div class="legend">
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--indigo);"></span>Active</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--amber);"></span>Queued</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--emerald);"></span>Visited</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--node-idle-stroke);"></span>Unvisited</span>
+            </div>
+          </div>
+          <div class="tree-canvas-wrap">
+            <svg id="tree-svg" viewBox="0 0 600 320" role="img" aria-label="Binary Tree Visualization">
+              <g id="svg-levels"></g>
+              <g id="svg-edges"></g>
+              <g id="svg-nodes"></g>
+            </svg>
+          </div>
+        </section>
+
+        <!-- Live collections.deque FIFO Queue & Output Card -->
+        <section class="card">
+          <div class="card-header">
+            <span class="card-title">Live <span class="mono" style="text-transform:none; color:var(--indigo);">collections.deque</span> (FIFO)</span>
+            <span id="queue-size-pill" class="mono tabular" style="font-size:0.75rem; color:var(--text-secondary);">len(q) = 1</span>
+          </div>
+
+          <div class="queue-section">
+            <div class="rail-labels mono">
+              <span class="rail-front">← FRONT (popleft)</span>
+              <span class="rail-back">(append) BACK →</span>
+            </div>
+
+            <div id="queue-rail" class="queue-rail">
+              <!-- Queue TreeNode cards rendered by JS -->
+            </div>
+
+            <div class="output-wrap">
+              <div class="output-header">
+                <span>Printed Output</span>
+                <span id="output-count" class="mono tabular" style="color:var(--emerald);">0 values</span>
+              </div>
+              <div id="output-strip" class="output-strip mono">
+                <span style="font-size:0.78rem; color:var(--text-muted);">No values printed yet...</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN (40%): Code & Live Memory Inspector -->
+      <div class="col-stack">
+        <!-- Python Code Trace Card -->
+        <section class="card">
+          <div class="card-header">
+            <span class="card-title">Python Execution Trace</span>
+            <span id="code-badge" class="mono" style="font-size:0.74rem; font-weight:600; color:var(--emerald);">level_order.py</span>
+          </div>
+          <div id="code-body" class="code-body mono">
+            <!-- Syntax highlighted code lines rendered by JS -->
+          </div>
+          <div id="error-callout" class="error-callout">
+            <div class="error-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Runtime Exception (Buggy Mode)
+            </div>
+            <div class="error-trace mono">AttributeError: 'NoneType' object has no attribute 'val'</div>
+          </div>
+        </section>
+
+        <!-- Live Variable Inspector Card -->
+        <section class="card">
+          <div class="card-header">
+            <span class="card-title">Live Memory Inspector</span>
+            <span class="mono" style="font-size:0.72rem; color:var(--text-muted);">Frame State</span>
+          </div>
+          <div class="inspector-grid">
+            <div class="metric-box">
+              <span class="metric-label mono">cur</span>
+              <span id="var-cur" class="metric-value mono">—</span>
+              <span id="var-cur-ptrs" class="metric-sub mono">L: — · R: —</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label mono">len(q)</span>
+              <span id="var-qlen" class="metric-value mono tabular">1</span>
+              <span id="var-maxw" class="metric-sub mono tabular">Max width seen: 1</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Current Level</span>
+              <span id="var-level" class="metric-value mono tabular">—</span>
+              <span class="metric-sub">Active tree depth</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Operations</span>
+              <span id="var-ops" class="metric-value mono tabular">1 / 0</span>
+              <span class="metric-sub">Enqueues / Dequeues</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- 4. BOTTOM SECTION: CORE CONCEPTS & DEEP DIVE (2x2 BENTO GRID) -->
+    <section class="concepts-section" aria-label="Core Concepts and Q&A">
+      <div class="section-heading">
+        <h2>Core Concepts &amp; Deep Dive</h2>
+        <span class="mono" style="font-size:0.76rem; color:var(--text-muted);">BFS Fundamentals</span>
+      </div>
+
+      <div class="bento-grid">
+        <!-- Card 1: Why Queue (FIFO)? -->
+        <article class="card bento-card">
+          <div class="bento-head">
+            <div class="bento-icon" style="background:var(--indigo-soft); color:var(--indigo);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            </div>
+            <h3>Why use a Queue (FIFO)?</h3>
+          </div>
+          <p>
+            A <strong>Queue (First-In, First-Out)</strong> guarantees that nodes discovered earlier are processed earlier—finishing every node on Level 0 before Level 1, and Level 1 before Level 2.
+          </p>
+          <div class="pill-compare mono">
+            <span class="cmp-pill" style="background:var(--indigo-soft); color:var(--indigo); border:1px solid var(--indigo-border);">Queue (FIFO) → Level-by-Level BFS</span>
+            <span class="cmp-pill" style="background:var(--amber-soft); color:var(--amber-text); border:1px solid var(--amber-border);">Stack (LIFO) → Branch-by-Branch DFS</span>
+          </div>
+        </article>
+
+        <!-- Card 2: Time & Space Complexity -->
+        <article class="card bento-card">
+          <div class="bento-head">
+            <div class="bento-icon" style="background:var(--emerald-soft); color:var(--emerald);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <h3>Time &amp; Space Complexity</h3>
+          </div>
+          <ul>
+            <li><strong>Time: <span class="inline-code">O(n)</span></strong> — Every node is appended once and popped once. <span class="inline-code">deque.popleft()</span> is <strong>O(1)</strong>, whereas <span class="inline-code">list.pop(0)</span> shifts all elements and costs <strong>O(n)</strong> per pop.</li>
+            <li><strong>Space: <span class="inline-code">O(w) → O(n)</span></strong> — The queue holds at most the widest level <span class="inline-code">w</span> (up to <span class="inline-code">≈ n/2</span> nodes on a full bottom level).</li>
+          </ul>
+        </article>
+
+        <!-- Card 3: Is deque a class or a function? -->
+        <article class="card bento-card">
+          <div class="bento-head">
+            <div class="bento-icon" style="background:var(--amber-soft); color:var(--amber);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            </div>
+            <h3>Is <span class="inline-code">deque</span> a class or a function?</h3>
+          </div>
+          <p>
+            <span class="inline-code">collections.deque</span> is a <strong>class</strong> (double-ended queue). Writing <span class="inline-code">q = deque([root])</span> calls its constructor with an iterable <span class="inline-code">[root]</span> to instantiate a queue holding the root <span class="inline-code">TreeNode</span> object—not just an integer.
+          </p>
+        </article>
+
+        <!-- Card 4: Why check if cur.left is not None? -->
+        <article class="card bento-card">
+          <div class="bento-head">
+            <div class="bento-icon" style="background:var(--rose-soft); color:var(--rose);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <h3>Why check <span class="inline-code">if cur.left is not None:</span>?</h3>
+          </div>
+          <p>
+            Leaf children are <span class="inline-code">None</span>, not <span class="inline-code">TreeNode</span> objects. Pushing <span class="inline-code">None</span> into the queue causes <span class="inline-code">cur = q.popleft()</span> to assign <span class="inline-code">None</span> to <span class="inline-code">cur</span>, crashing <span class="inline-code">cur.val</span> with <span class="inline-code">AttributeError</span>. Switch to <strong>Buggy Mode</strong> in the header to watch this happen live.
+          </p>
+        </article>
+      </div>
+
+      <div class="kbd-hint">
+        Shortcuts: <kbd>←</kbd> Step Back · <kbd>→</kbd> Step Forward · <kbd>Space</kbd> Play / Pause
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. TREE PRESETS (Positions in 600x320 SVG coordinate space)
+    // =========================================================================
+    const PRESETS = {
+      slide: {
+        root: 7,
+        levels: [
+          { level: 0, y: 56 },
+          { level: 1, y: 156 },
+          { level: 2, y: 256 },
+        ],
+        nodes: {
+          7: { val: 7, left: 2, right: 9, level: 0, x: 300, y: 56 },
+          2: { val: 2, left: 4, right: 1, level: 1, x: 185, y: 156 },
+          9: { val: 9, left: null, right: 6, level: 1, x: 415, y: 156 },
+          4: { val: 4, left: null, right: null, level: 2, x: 120, y: 256 },
+          1: { val: 1, left: null, right: null, level: 2, x: 250, y: 256 },
+          6: { val: 6, left: null, right: null, level: 2, x: 480, y: 256 },
+        },
+      },
+      complete: {
+        root: 1,
+        levels: [
+          { level: 0, y: 56 },
+          { level: 1, y: 156 },
+          { level: 2, y: 256 },
+        ],
+        nodes: {
+          1: { val: 1, left: 2, right: 3, level: 0, x: 300, y: 56 },
+          2: { val: 2, left: 4, right: 5, level: 1, x: 175, y: 156 },
+          3: { val: 3, left: 6, right: 7, level: 1, x: 425, y: 156 },
+          4: { val: 4, left: null, right: null, level: 2, x: 112, y: 256 },
+          5: { val: 5, left: null, right: null, level: 2, x: 238, y: 256 },
+          6: { val: 6, left: null, right: null, level: 2, x: 362, y: 256 },
+          7: { val: 7, left: null, right: null, level: 2, x: 488, y: 256 },
+        },
+      },
+      skewed: {
+        root: 10,
+        levels: [
+          { level: 0, y: 46 },
+          { level: 1, y: 122 },
+          { level: 2, y: 198 },
+          { level: 3, y: 274 },
+        ],
+        nodes: {
+          10: { val: 10, left: 20, right: null, level: 0, x: 410, y: 46 },
+          20: { val: 20, left: 30, right: null, level: 1, x: 325, y: 122 },
+          30: { val: 30, left: 40, right: null, level: 2, x: 240, y: 198 },
+          40: { val: 40, left: null, right: null, level: 3, x: 155, y: 274 },
+        },
+      },
+    };
+
+    // =========================================================================
+    // 2. SYNTAX-HIGHLIGHTED PYTHON CODE LINES
+    // =========================================================================
+    const SAFE_CODE = [
+      '<span class="syn-kw">def</span> <span class="syn-fn">level_order</span>(root):',
+      '    <span class="syn-kw">if</span> root <span class="syn-kw">is None</span>:',
+      '        <span class="syn-kw">return</span>',
+      '    q = <span class="syn-builtin">deque</span>([root])',
+      '    <span class="syn-kw">while</span> q:',
+      '        cur = q.<span class="syn-fn">popleft</span>()',
+      '        <span class="syn-builtin">print</span>(cur.val)',
+      '        <span class="syn-kw">if</span> cur.left <span class="syn-kw">is not None</span>:',
+      '            q.<span class="syn-fn">append</span>(cur.left)',
+      '        <span class="syn-kw">if</span> cur.right <span class="syn-kw">is not None</span>:',
+      '            q.<span class="syn-fn">append</span>(cur.right)',
+    ];
+
+    const BUGGY_CODE = [
+      '<span class="syn-kw">def</span> <span class="syn-fn">level_order_buggy</span>(root):',
+      '    <span class="syn-kw">if</span> root <span class="syn-kw">is None</span>:',
+      '        <span class="syn-kw">return</span>',
+      '    q = <span class="syn-builtin">deque</span>([root])',
+      '    <span class="syn-kw">while</span> q:',
+      '        cur = q.<span class="syn-fn">popleft</span>()',
+      '        <span class="syn-builtin">print</span>(cur.val)  <span class="syn-comment"># Crashes if cur is None</span>',
+      '        <span class="syn-comment"># Missing None guard:</span>',
+      '        q.<span class="syn-fn">append</span>(cur.left)',
+      '        <span class="syn-comment"># Missing None guard:</span>',
+      '        q.<span class="syn-fn">append</span>(cur.right)',
+    ];
+
+    // =========================================================================
+    // 3. STEP-BY-STEP TRACE GENERATOR
+    // =========================================================================
+    function generateTrace(presetKey, buggyMode) {
+      const preset = PRESETS[presetKey];
+      const nodes = preset.nodes;
+      const steps = [];
+
+      const q = [preset.root];
+      const printed = [];
+      const visited = new Set();
+      let enqueues = 1;
+      let dequeues = 0;
+      let maxWidth = 1;
+
+      const pushStep = (line, narration, cur, isError = false) => {
+        maxWidth = Math.max(maxWidth, q.length);
+        const curNode = cur !== null && cur !== undefined ? nodes[cur] : null;
+        steps.push({
+          line,
+          narration,
+          cur,
+          curLevel: curNode ? curNode.level : null,
+          q: [...q],
+          printed: [...printed],
+          visited: new Set(visited),
+          enqueues,
+          dequeues,
+          maxWidth,
+          isError,
+        });
+      };
+
+      pushStep(
+        3,
+        `Initialized deque with root TreeNode(${preset.root}): q = deque([root]).`,
+        null
+      );
+
+      while (q.length > 0) {
+        pushStep(
+          4,
+          `Queue has ${q.length} item${q.length === 1 ? '' : 's'}. Entering while loop.`,
+          null
+        );
+
+        const cur = q.shift();
+        dequeues += 1;
+
+        if (cur === null) {
+          pushStep(
+            5,
+            `Popped None from the FRONT of deque via popleft().`,
+            null
+          );
+          pushStep(
+            6,
+            `Crash! cur is None, so print(cur.val) raises AttributeError: 'NoneType' object has no attribute 'val'.`,
+            null,
+            true
+          );
+          break;
+        }
+
+        const node = nodes[cur];
+        pushStep(
+          5,
+          `Popped TreeNode(${node.val}) from the FRONT of deque via popleft().`,
+          cur
+        );
+
+        printed.push(node.val);
+        visited.add(cur);
+        pushStep(
+          6,
+          `Printed cur.val → ${node.val}.`,
+          cur
+        );
+
+        if (!buggyMode) {
+          if (node.left !== null) {
+            q.push(node.left);
+            enqueues += 1;
+            pushStep(
+              8,
+              `cur.left is TreeNode(${node.left}) (not None) → appended to BACK of deque.`,
+              cur
+            );
+          } else {
+            pushStep(
+              7,
+              `cur.left is None → safely skipped.`,
+              cur
+            );
+          }
+
+          if (node.right !== null) {
+            q.push(node.right);
+            enqueues += 1;
+            pushStep(
+              10,
+              `cur.right is TreeNode(${node.right}) (not None) → appended to BACK of deque.`,
+              cur
+            );
+          } else {
+            pushStep(
+              9,
+              `cur.right is None → safely skipped.`,
+              cur
+            );
+          }
+        } else {
+          q.push(node.left);
+          enqueues += 1;
+          pushStep(
+            8,
+            `[Buggy] Appended cur.left (${node.left === null ? 'None' : 'TreeNode(' + node.left + ')'}) to BACK without checking for None.`,
+            cur
+          );
+
+          q.push(node.right);
+          enqueues += 1;
+          pushStep(
+            10,
+            `[Buggy] Appended cur.right (${node.right === null ? 'None' : 'TreeNode(' + node.right + ')'}) to BACK without checking for None.`,
+            cur
+          );
+        }
+      }
+
+      if (!steps[steps.length - 1].isError) {
+        pushStep(
+          4,
+          `Queue is empty — traversal complete! Final output: [${printed.join(', ')}].`,
+          null
+        );
+      }
+
+      return steps;
+    }
+
+    // =========================================================================
+    // 4. APPLICATION STATE & DOM REFERENCES
+    // =========================================================================
+    const state = {
+      theme: 'light',
+      presetKey: 'slide',
+      buggyMode: false,
+      speed: 1,
+      steps: [],
+      index: 0,
+      timer: null,
+    };
+
+    const el = {
+      html: document.documentElement,
+      themeToggle: document.getElementById('theme-toggle'),
+      presetSelect: document.getElementById('preset-select'),
+      modeSafe: document.getElementById('mode-safe'),
+      modeBuggy: document.getElementById('mode-buggy'),
+      btnReset: document.getElementById('btn-reset'),
+      btnPrev: document.getElementById('btn-prev'),
+      btnPlay: document.getElementById('btn-play'),
+      btnNext: document.getElementById('btn-next'),
+      speedBtns: document.querySelectorAll('.speed-btn'),
+      stepCounter: document.getElementById('step-counter'),
+      progressFill: document.getElementById('progress-fill'),
+      narrationBanner: document.getElementById('narration-banner'),
+      narrationText: document.getElementById('narration-text'),
+      svgLevels: document.getElementById('svg-levels'),
+      svgEdges: document.getElementById('svg-edges'),
+      svgNodes: document.getElementById('svg-nodes'),
+      queueRail: document.getElementById('queue-rail'),
+      queueSizePill: document.getElementById('queue-size-pill'),
+      outputStrip: document.getElementById('output-strip'),
+      outputCount: document.getElementById('output-count'),
+      codeBody: document.getElementById('code-body'),
+      codeBadge: document.getElementById('code-badge'),
+      errorCallout: document.getElementById('error-callout'),
+      varCur: document.getElementById('var-cur'),
+      varCurPtrs: document.getElementById('var-cur-ptrs'),
+      varQlen: document.getElementById('var-qlen'),
+      varMaxw: document.getElementById('var-maxw'),
+      varLevel: document.getElementById('var-level'),
+      varOps: document.getElementById('var-ops'),
+    };
+
+    // =========================================================================
+    // 5. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderThemeIcon() {
+      if (state.theme === 'light') {
+        el.themeToggle.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+      } else {
+        el.themeToggle.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+      }
+    }
+
+    function renderTree(step) {
+      const preset = PRESETS[state.presetKey];
+      const nodes = preset.nodes;
+      const queuedSet = new Set(step.q.filter((v) => v !== null));
+
+      // Level guide bands
+      el.svgLevels.innerHTML = preset.levels.map(({ level, y }) => `
+        <line x1="20" y1="${y}" x2="580" y2="${y}" stroke="var(--level-band)" stroke-width="1" stroke-dasharray="4 4" />
+        <text x="24" y="${y - 8}" fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="500">Level ${level}</text>
+      `).join('');
+
+      // Edges
+      const edgeMarkup = [];
+      Object.values(nodes).forEach((n) => {
+        [n.left, n.right].forEach((childVal) => {
+          if (childVal !== null) {
+            const c = nodes[childVal];
+            const isActiveEdge = step.cur === n.val;
+            edgeMarkup.push(`
+              <line class="edge-line" x1="${n.x}" y1="${n.y}" x2="${c.x}" y2="${c.y}"
+                stroke="${isActiveEdge ? 'var(--indigo)' : 'var(--edge-idle)'}"
+                stroke-width="${isActiveEdge ? 2.8 : 2}" stroke-linecap="round" />
+            `);
+          }
+        });
+      });
+      el.svgEdges.innerHTML = edgeMarkup.join('');
+
+      // Nodes
+      el.svgNodes.innerHTML = Object.values(nodes).map((n) => {
+        const isActive = step.cur === n.val;
+        const isQueued = queuedSet.has(n.val);
+        const isVisited = step.visited.has(n.val);
+
+        let fill = 'var(--node-idle-fill)';
+        let stroke = 'var(--node-idle-stroke)';
+        let textFill = 'var(--node-idle-text)';
+        let ring = '';
+
+        if (isActive) {
+          fill = 'var(--indigo)';
+          stroke = 'var(--indigo)';
+          textFill = '#FFFFFF';
+          ring = `<circle r="30" fill="none" stroke="var(--indigo)" stroke-width="2" opacity="0.28" />`;
+        } else if (isQueued) {
+          fill = 'var(--amber-soft)';
+          stroke = 'var(--amber)';
+          textFill = 'var(--amber-text)';
+        } else if (isVisited) {
+          fill = 'var(--emerald-soft)';
+          stroke = 'var(--emerald)';
+          textFill = 'var(--emerald-text)';
+        }
+
+        return `
+          <g class="node-group" transform="translate(${n.x}, ${n.y}) scale(${isActive ? 1.08 : 1})">
+            ${ring}
+            <circle class="node-circle" r="22" fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 3 : 2.2}" />
+            <text text-anchor="middle" dominant-baseline="central" fill="${textFill}"
+              font-family="JetBrains Mono, monospace" font-size="14" font-weight="600">${n.val}</text>
+          </g>
+        `;
+      }).join('');
+    }
+
+    function renderQueue(step) {
+      const nodes = PRESETS[state.presetKey].nodes;
+      el.queueSizePill.textContent = `len(q) = ${step.q.length}`;
+
+      if (step.q.length === 0) {
+        el.queueRail.innerHTML = `<span class="q-empty mono">deque([]) — empty</span>`;
+        return;
+      }
+
+      el.queueRail.innerHTML = step.q.map((item, i) => {
+        const isFront = i === 0;
+        if (item === null) {
+          return `
+            <div class="q-node-card is-none mono">
+              ${isFront ? '<span class="q-node-tag" style="color:var(--rose);">FRONT</span>' : ''}
+              <span class="q-node-val">None</span>
+              <span class="q-node-ptrs" style="color:var(--rose-text);">NoneType</span>
+            </div>
+          `;
+        }
+        const n = nodes[item];
+        const lText = n.left === null ? 'None' : n.left;
+        const rText = n.right === null ? 'None' : n.right;
+        return `
+          <div class="q-node-card ${isFront ? 'is-front' : ''} mono">
+            ${isFront ? '<span class="q-node-tag">FRONT</span>' : ''}
+            <span class="q-node-val">val: ${n.val}</span>
+            <span class="q-node-ptrs">L:${lText} · R:${rText}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderOutput(step) {
+      el.outputCount.textContent = `${step.printed.length} value${step.printed.length === 1 ? '' : 's'}`;
+      if (step.printed.length === 0) {
+        el.outputStrip.innerHTML = `<span style="font-size:0.78rem; color:var(--text-muted);">No values printed yet...</span>`;
+        return;
+      }
+      el.outputStrip.innerHTML = step.printed
+        .map((v) => `<span class="out-badge">${v}</span>`)
+        .join('');
+    }
+
+    function renderCode(step) {
+      const lines = state.buggyMode ? BUGGY_CODE : SAFE_CODE;
+      el.codeBadge.textContent = state.buggyMode ? 'level_order_buggy.py' : 'level_order.py';
+      el.codeBadge.style.color = state.buggyMode ? 'var(--rose)' : 'var(--emerald)';
+
+      el.codeBody.innerHTML = lines.map((html, i) => {
+        const isCurrent = i === step.line;
+        const cls = isCurrent ? (step.isError ? 'error' : 'active') : '';
+        return `
+          <div class="code-row ${cls}">
+            <span class="line-num tabular">${i + 1}</span>
+            <span class="code-text">${html}</span>
+          </div>
+        `;
+      }).join('');
+
+      el.errorCallout.classList.toggle('visible', step.isError);
+    }
+
+    function renderInspector(step) {
+      const nodes = PRESETS[state.presetKey].nodes;
+      if (step.isError) {
+        el.varCur.textContent = 'None';
+        el.varCur.style.color = 'var(--rose)';
+        el.varCurPtrs.textContent = 'NoneType (no .val)';
+      } else if (step.cur === null) {
+        el.varCur.textContent = '—';
+        el.varCur.style.color = 'var(--text-muted)';
+        el.varCurPtrs.textContent = 'L: — · R: —';
+      } else {
+        const n = nodes[step.cur];
+        el.varCur.textContent = `TreeNode(${n.val})`;
+        el.varCur.style.color = 'var(--indigo)';
+        el.varCurPtrs.textContent = `L: ${n.left ?? 'None'} · R: ${n.right ?? 'None'}`;
+      }
+
+      el.varQlen.textContent = String(step.q.length);
+      el.varMaxw.textContent = `Max width seen: ${step.maxWidth}`;
+      el.varLevel.textContent = step.curLevel === null ? '—' : `Level ${step.curLevel}`;
+      el.varOps.textContent = `${step.enqueues} / ${step.dequeues}`;
+    }
+
+    function render() {
+      const step = state.steps[state.index];
+      renderTree(step);
+      renderQueue(step);
+      renderOutput(step);
+      renderCode(step);
+      renderInspector(step);
+
+      el.stepCounter.textContent = `Step ${state.index + 1} / ${state.steps.length}`;
+      const pct = ((state.index + 1) / state.steps.length) * 100;
+      el.progressFill.style.width = `${pct}%`;
+      el.progressFill.classList.toggle('is-error', step.isError);
+
+      el.narrationText.textContent = step.narration;
+      el.narrationBanner.classList.toggle('is-error', step.isError);
+
+      el.btnPrev.disabled = state.index === 0;
+      el.btnNext.disabled = state.index >= state.steps.length - 1;
+    }
+
+    // =========================================================================
+    // 6. PLAYBACK & INTERACTION HANDLERS
+    // =========================================================================
+    function stopPlay() {
+      if (state.timer !== null) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+      el.btnPlay.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Play</span>`;
+    }
+
+    function startPlay() {
+      if (state.index >= state.steps.length - 1) {
+        state.index = 0;
+        render();
+      }
+      el.btnPlay.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span>Pause</span>`;
+      const intervalMs = Math.round(900 / state.speed);
+      state.timer = setInterval(() => {
+        if (state.index < state.steps.length - 1) {
+          state.index += 1;
+          render();
+        } else {
+          stopPlay();
+        }
+      }, intervalMs);
+    }
+
+    function rebuild() {
+      stopPlay();
+      state.steps = generateTrace(state.presetKey, state.buggyMode);
+      state.index = 0;
+      render();
+    }
+
+    // Theme toggle
+    el.themeToggle.addEventListener('click', () => {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      el.html.setAttribute('data-theme', state.theme);
+      renderThemeIcon();
+    });
+
+    // Preset selector
+    el.presetSelect.addEventListener('change', (e) => {
+      state.presetKey = e.target.value;
+      rebuild();
+    });
+
+    // Safe / Buggy segmented switch
+    el.modeSafe.addEventListener('click', () => {
+      if (!state.buggyMode) return;
+      state.buggyMode = false;
+      el.modeSafe.classList.add('active-safe');
+      el.modeBuggy.classList.remove('active-buggy');
+      rebuild();
+    });
+
+    el.modeBuggy.addEventListener('click', () => {
+      if (state.buggyMode) return;
+      state.buggyMode = true;
+      el.modeBuggy.classList.add('active-buggy');
+      el.modeSafe.classList.remove('active-safe');
+      rebuild();
+    });
+
+    // Playback buttons
+    el.btnReset.addEventListener('click', () => {
+      stopPlay();
+      state.index = 0;
+      render();
+    });
+
+    el.btnPrev.addEventListener('click', () => {
+      stopPlay();
+      if (state.index > 0) {
+        state.index -= 1;
+        render();
+      }
+    });
+
+    el.btnNext.addEventListener('click', () => {
+      stopPlay();
+      if (state.index < state.steps.length - 1) {
+        state.index += 1;
+        render();
+      }
+    });
+
+    el.btnPlay.addEventListener('click', () => {
+      if (state.timer !== null) stopPlay();
+      else startPlay();
+    });
+
+    // Speed pills
+    el.speedBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        el.speedBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.speed = parseFloat(btn.dataset.speed);
+        if (state.timer !== null) {
+          stopPlay();
+          startPlay();
+        }
+      });
+    });
+
+    // Keyboard shortcuts (Left/Right arrows, Space)
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+      if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        stopPlay();
+        if (state.index < state.steps.length - 1) {
+          state.index += 1;
+          render();
+        }
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        stopPlay();
+        if (state.index > 0) {
+          state.index -= 1;
+          render();
+        }
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        if (state.timer !== null) stopPlay();
+        else startPlay();
+      }
+    });
+
+    // Initial boot
+    renderThemeIcon();
+    rebuild();
+  </script>
+</body>
+</html>
